@@ -1,78 +1,78 @@
-# BIT Student Attendance Management System
+# BIT Attendance
 
-A local web app for recording class attendance and viewing attendance reports. It uses Flask with MySQL, Flask-MySQLdb, `python-dotenv`, and Werkzeug password hashing.
+A Flask campus attendance portal for administrators, faculty and students. The included dataset is fictional. The four branch names and initial faculty names follow the old demo. Course lists are examples, not an official syllabus.
 
-## Roles
+## Start on Windows
 
-- **Admin:** manage students, faculty accounts and records, subjects, attendance, and reports across the system.
-- **Faculty:** mark attendance and view reports only for subjects assigned to their linked faculty record.
-- **Student:** view their own attendance dashboard and percentage.
+1. Install Python 3.11 or newer with the Windows Python launcher. Extract the complete ZIP into a new writable folder. Keep your previous project intact.
+2. Double-click **Start.bat**. Internet is needed for the first dependency install. A browser opens at http://127.0.0.1:5055. Keep the terminal open while using the app. Ctrl+C stops it.
+3. For the prepared ZIP, use the separate **BIT-Logins.csv**. Keep this file private and out of source control. To test one class, filter the roster for CSE, semester 1. Sign in as Ramesh Rao and open a separate browser profile for a student. A single browser profile shares its login across tabs.
+4. Click your name to change a password or sign out. The CSV includes initial credentials only. A reset replaces the old password and ends old sessions. The new password is shown once. Only password hashes are stored in the database.
 
-## Demo screenshots
+The default portable database lives at `instance/bit.db`. Back up that file with the server stopped. Do not replace it with another ZIP's copy once you have made changes. This version does not read legacy attendance records. Neither installer runs the old destructive SQL script.
 
-![Admin dashboard](screenshots/admin-dashboard-desktop.png)
+### From source without the prepared database
 
-![Faculty attendance form](screenshots/faculty-attendance-desktop.png)
+Run Start.bat or use the following in PowerShell from this folder.
 
-![Student dashboard](screenshots/student-dashboard-desktop.png)
+```powershell
+py -3 -m venv .venv
+.\.venv\Scripts\python.exe -m pip install -r requirements.txt
+.\.venv\Scripts\python.exe -m flask seed
+.\.venv\Scripts\python.exe launch.py
+```
 
-## Local setup
+A fresh seed can take several minutes. It creates a different private **BIT-logins-xxxxxxxx.csv** in your home folder. On Windows, type `%USERPROFILE%` into Explorer. The terminal prints the filename. Seeding an initialized database leaves passwords unchanged. Demo admin is `admin` with the previous demo password unless BIT_ADMIN_PASSWORD was set before seeding. The launcher binds to this computer only.
 
-Requirements: Python, a running MySQL server, and the MySQL command-line client (`mysql`). The app defaults to MySQL port `3307`; use the port configured for your server.
+## First walkthrough
 
-1. Create a virtual environment and install dependencies:
+- **Admin** starts with 320 active students. Click the semester selector to switch between 1, 3, 5, 7 and 2, 4, 6, 8. Switching is campus-wide. It does not promote students or erase marks. Add another odd/even pair to extend the range through semester 20. New semesters start empty.
+- Choose branch and semester, then **View class**. Use **Students → Manage** to set a parent's international phone number with country code or email, reset a password, or remove an account. Deletion disables login and removes contact details. Historical marks and student identity remain for recordkeeping.
+- Use **Faculty → Add faculty**, then **Subjects** to create or reassign a course. Reassignment transfers access to the course's historical report. Teacher usernames use lowercase names with dots. Student logins add branch and semester. Name collisions receive a numeric suffix. You can choose an initial password of 12 or more characters or let the app generate a name, two random words and four digits.
+- **Teacher** chooses an assigned branch, semester, subject and class date. Click **Load roster**, mark everyone, review and save. Each student has one mark per subject per calendar date. Resaving updates it. The demo starts with five sample dates for each of two subjects per class.
+- **Monitor & notify** shows cumulative attendance across saved dates. Less than 75% is flagged. Download the CSV for absent dates or use **Notify** to review a parent message. The message uses saved attendance only. Recipients are blank by default. No automatic messages are sent.
+- **Student** can view only their own active subject totals and date history and submit a QR check-in. Teachers finalize marks.
 
-   ```powershell
-   py -m venv .venv
-   .\.venv\Scripts\Activate.ps1
-   py -m pip install -r requirements.txt
-   ```
+## Phone, QR and face matching
 
-2. Create `.env` from `.env.example` if needed, then set a random `FLASK_SECRET_KEY` and your MySQL host, port, username, and password. Choose a new disposable schema name and set the same name in `MYSQL_DB`. The commands below use `attendance_demo`; if that schema already exists, choose another unused name and replace `attendance_demo` below. Do not overwrite a database you want to keep.
+This is an installable progressive web app. Serve it over HTTPS at an address the phone can reach. A phone cannot access your PC's localhost. Use Chrome's Install app or Safari's Share → Add to Home Screen. The app needs a connection for attendance data. Only public assets are cached. No native APK or iOS binary is included.
 
-   ```powershell
-   if (!(Test-Path .env)) { Copy-Item .env.example .env }
-   py -c "import secrets; print(secrets.token_urlsafe(48))"
-   # Put the generated value in FLASK_SECRET_KEY in .env; edit the other MYSQL_* values there too.
-   ```
+For today's class, click **Show QR**. Students signed in to that class use **Scan QR** on their phones. Codes last two minutes. Keep the QR open until scans appear. Scan results are suggestions. Check the physical roster before saving because a code can be shared. Existing explicit marks take priority.
 
-3. Build and import the demo schema. `database.sql` starts with `DROP DATABASE IF EXISTS attendance_db` and recreates that database. Never import the file as-is when you need to preserve `attendance_db`. The command below rewrites the database name in a temporary copy so only the selected disposable schema is dropped/recreated. It first finds the MySQL client on `PATH` or in the standard Windows install folder:
+**Face match** needs HTTPS or localhost, a supported camera, lawful consent and a manual alternative. With one face visible, choose the verified student and enroll them. Match against those enrolled on this register page. Descriptors are held only in page memory. Closing the camera stops video. Clear faces or leave the page to discard enrollment. No images or descriptors go to the server. This is a demonstration without liveness detection or accuracy guarantees. Never base disciplinary decisions on a match.
 
-   ```powershell
-   $demoDb = 'attendance_demo'
-   $mysqlExe = (Get-Command mysql.exe -ErrorAction SilentlyContinue).Source
-   if (!$mysqlExe) {
-       $mysqlExe = Get-ChildItem (Join-Path $env:ProgramFiles 'MySQL') -Filter mysql.exe -Recurse -ErrorAction SilentlyContinue |
-           Select-Object -First 1 -ExpandProperty FullName
-   }
-   if (!$mysqlExe) { throw 'Install the MySQL command-line client or add mysql.exe to PATH.' }
-   $demoSql = Join-Path $env:TEMP "$demoDb.sql"
-   (Get-Content .\database.sql -Raw).Replace('attendance_db', $demoDb) |
-       Set-Content -Path $demoSql -Encoding ascii
-   Get-Content $demoSql -Raw |
-       & $mysqlExe -h localhost -P 3307 -u your_mysql_user -p
-   ```
+## Optional MySQL
 
-   Replace the host, port, and username in the import command with the values from `.env`. MySQL prompts for the password. This creates the demo seed accounts, sample students, subjects, and attendance. The seed records are demo fixtures; do not use them as real student data. The SQL fixture contains fixed development-only staff login values, which are public if this file is published. Never reuse them for real accounts or a deployed service.
+Run the ZIP once in portable mode to install dependencies, then stop it. Back up MySQL. Copy .env.example to .env and set BIT_STORAGE=mysql plus your MySQL connection information, including MYSQL_DB=attendance_demo if that is the intended database. Use a private account with appropriate permissions. The schema must exist. Run one of the following options.
 
-4. Run both migrations against the demo database. The first hashes existing admin/faculty passwords and gives students random initial passwords, writing them to a new CSV outside the project. The second adds the explicit faculty-login-to-faculty-record link used for subject scoping.
+- **Prepared ZIP** — run `.\.venv\Scripts\python.exe -m flask import-demo` to copy the portable accounts, courses, term settings and marks into empty bit_* tables. This is a one-time copy. It skips QR events and notification logs. If your old users table has a migrated admin password hash, that password takes precedence over the admin CSV entry. Other legacy records remain in their original tables. There is no automatic mapping from the old subjects to the new curriculum.
+- **Fresh demo** — run `.\.venv\Scripts\python.exe -m flask seed` to populate empty BIT tables with freshly generated credentials.
 
-   ```powershell
-   $studentCredentials = Join-Path $env:TEMP ("attendance_demo_student_credentials_{0}.csv" -f [guid]::NewGuid().ToString('N'))
-   py migrate_passwords.py --student-credentials $studentCredentials
-   py migrate_role_permissions.py --database $demoDb
-   ```
+After either operation run Start.bat. To return to the portable database, set BIT_STORAGE=sqlite and restart. The two stores do not sync.
 
-   Keep the generated CSV private and delete it after securely delivering the initial student credentials. The migration refuses to overwrite an existing CSV or write one inside the project. For databases other than this seeded demo, link faculty logins to their intended faculty records before they sign in.
+## Optional parent messaging
 
-5. Start Flask and open <http://127.0.0.1:5000>:
+Fill in .env on the server and restart. SMS uses the Twilio Messages API and needs TWILIO_ACCOUNT_SID, TWILIO_AUTH_TOKEN and TWILIO_FROM. Email needs SMTP_HOST, SMTP_PORT, SMTP_USER and SMTP_PASSWORD for STARTTLS. Use verified senders, consented contacts and the provider's local regulatory setup. Real messages may incur charges. Missing provider settings record a preview. Accepted means the provider accepted a request, not confirmed delivery. Check provider logs before retrying an uncertain delivery.
 
-   ```powershell
-   py app.py
-   ```
+## API and tests
 
-   Use the demo admin/faculty accounts seeded by `database.sql`; students sign in with their student ID and the initial password from the migration CSV. The Flask development server is for local use only. Change the seeded staff passwords before sharing a demo.
+Use the same authenticated browser session. GET /api/me returns the role and csrf field. Send that value as X-CSRF-Token for JSON POSTs. Login is via the regular /login form with its CSRF field. Cookies are required.
 
-## Data safety
+| Request | Purpose |
+| --- | --- |
+| GET /api/me | Own profile and student attendance |
+| GET /api/courses | Active accessible subjects |
+| GET /api/courses/ID/attendance?day=YYYY-MM-DD | Teacher or admin roster with daily status and cumulative totals |
+| POST /api/courses/ID/attendance | Assigned teacher. JSON example `{"day":"2026-01-20","marks":{"3":true,"4":false}}`. Supply every actual student ID in the roster |
+| POST /api/qr/ID | Assigned teacher generates an expiring code |
+| POST /api/checkin | Student submits JSON containing token |
+| POST /api/scans | Assigned teacher polls using the same token |
+| GET /courses/ID/report.csv | Admin or assigned teacher export |
 
-Use a fresh disposable database for this setup. The import step intentionally recreates the selected schema; check that `MYSQL_DB` in `.env` matches `$demoDb` before running either migration. `migrate_role_permissions.py` also requires its `--database` argument to match `MYSQL_DB`. The migrations connect only to that configured database. No command here imports or migrates `attendance_db` unless you explicitly choose that name, which you must not do when preserving it.
+Run `python -m unittest -v` inside the virtual environment. Tests use disposable databases and mocked providers.
+
+## Deployment boundaries
+
+This is a local demo. Before hosting real records, replace demo credentials, remove sample data, restrict access, configure a persistent random FLASK_SECRET_KEY, enable BIT_HTTPS=1 behind HTTPS, use a production WSGI server and enforce login rate limits. Set retention policies for exports, inactive accounts, scans and notices. Keep the CSV separate from the app, distribute credentials individually and remove the roster when no longer needed. The public static folder must never contain credentials.
+
+Bundled browser libraries are jsQR 1.4.0 and @vladmandic/face-api 1.7.15 with the tiny detector, tiny landmarks and recognition weights. License files are in static/vendor. Python dependencies are listed in requirements.txt.

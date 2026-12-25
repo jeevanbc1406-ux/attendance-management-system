@@ -1,0 +1,11 @@
+{% extends 'base.html' %}
+{% block body %}
+<small>{{g.user.branch}} · Semester {{g.user.sem}}</small>
+<div class="heading"><h1>My attendance</h1>{% if stats %}<button id="scan">Scan QR</button>{% endif %}</div>
+{% if g.user.sem not in g.sems %}<p class="flash">Your semester is inactive. Your records are preserved.</p>{% elif not stats %}<p>No subjects assigned yet.</p>{% else %}
+<div class="metrics">{% for n,l in [((summary.pct|string+'%') if summary.total else '—','Attendance'),(summary.present,'Present'),(summary.total-summary.present,'Absent'),(stats|selectattr('low')|list|length,'Below 75%')] %}<div><span>{{l}}</span><strong>{{n}}</strong></div>{% endfor %}</div>
+<section class="card"><h2>By subject</h2>{% for r in stats %}<div class="row"><div><b>{{r.title}}</b><p>{{r.present}} of {{r.total}} attended</p></div>{{pct(r)}}</div>{% endfor %}</section>
+<section class="card"><h2>Class history</h2>{% for m in history %}<div class="row"><b>{{titles[m.course]}}</b><span>{{m.day.strftime('%d %b %Y')}}</span><span class="badge {{'low' if not m.present}}">{{'Present' if m.present else 'Absent'}}</span></div>{% else %}No attendance yet.{% endfor %}</section>
+<dialog id="reader"><button class="close">×</button><h2>Scan the class QR</h2><video autoplay muted playsinline></video><p class="feedback"></p></dialog>
+<script defer src="/static/camera.js"></script>{% endif %}
+{% endblock %}

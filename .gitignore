@@ -6,8 +6,6 @@
 # Generated credentials and data exports
 *.csv
 *.sql
-!database.sql
-!seed_20_students.sql
 
 # Runtime logs
 *.log
@@ -28,5 +26,4 @@ __pycache__/
 *.bak
 *.backup
 
-# Empty local scratch artifact
-/A
+/instance/

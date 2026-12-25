@@ -1,0 +1,31 @@
+{% extends 'base.html' %}
+{% macro fields() %}{{csrf()}}<input type="hidden" name="branch" value="{{branch}}"><input type="hidden" name="sem" value="{{sem}}">{% endmacro %}
+{% macro teacher(id=0) %}<select aria-label="Assigned faculty" name="teacher" required>{% for t in staff %}<option value="{{t.id}}" {{'selected' if t.id==id}}>{{t.name}}</option>{% endfor %}</select>{% endmacro %}
+{% macro contacts(u=none) %}<label>Parent mobile with country code<input name="phone" type="tel" placeholder="+91…" value="{{u.phone or ''}}" pattern="[+][1-9][0-9]{7,14}"></label><label>Parent email<input type="email" name="email" value="{{u.email or ''}}"></label>{% endmacro %}
+{% macro reset(u) %}<form method="post" action="/admin/reset" data-confirm="Replace this account’s password and sign out its sessions?">{{fields()}}<input type="hidden" name="uid" value="{{u.id}}"><button class="light">Reset password</button></form>{% endmacro %}
+{% block body %}
+<div class="heading"><div><small>Administration</small><h1>Campus overview</h1></div><button data-open="term" class="light">{{'Odd' if g.term.parity else 'Even'}} semesters ▾</button></div>
+<dialog id="term"><button class="close">×</button><h2>Semester settings</h2><p>Active semesters &nbsp; {{g.sems|join(', ')}}. Switching hides inactive classes and keeps all records.</p>
+<form action="/admin/switch" method="post">{{csrf()}}<button>Switch to {{'even' if g.term.parity else 'odd'}} semesters</button></form>
+{% if g.term.maximum<20 %}<form method="post" action="/admin/extend">{{csrf()}}<button class="light">Add semesters {{g.term.maximum+1}} and {{g.term.maximum+2}}</button><p>New semesters start empty.</p></form>{% endif %}</dialog>
+<div class="metrics">{% for n,l in [(count,'Active students'),(staff|length,'Faculty'),(subjects,'Active subjects'),(branches|length,'Branches')] %}<div><span>{{l}}</span><strong>{{n}}</strong></div>{% endfor %}</div>
+<section class="card">
+<form class="line"><label>Branch<select name="branch">{% for b in branches %}<option {{'selected' if b==branch}}>{{b}}</option>{% endfor %}</select></label>
+<label>Semester<select name="sem">{% for s in g.sems %}<option {{'selected' if s==sem}}>{{s}}</option>{% endfor %}</select></label><button>View class</button></form>
+</section>
+{% for role in ['student','teacher'] %}
+<dialog id="{{role}}"><button class="close">×</button><h2>Add {{role}}</h2><form method="post" action="/admin/{{role}}">{{fields()}}
+{% if role=='student' %}<p>{{branch}} · Semester {{sem}}</p>{% endif %}
+<label>Full name<input name="name" required maxlength="80"></label>{% if role=='student' %}{{contacts()}}{% endif %}
+<label>Initial password<input name="password" minlength="12" type="password" autocomplete="new-password" placeholder="Leave blank to generate"></label><button>Create login</button></form></dialog>
+{% endfor %}
+<dialog id="course"><button class="close">×</button><h2>Add subject</h2><p>{{branch}} · Semester {{sem}}</p><form method="post" action="/admin/course">{{fields()}}<label>Subject name<input name="title" required maxlength="90"></label><label>Faculty{{teacher()}}</label><button>Add subject</button></form></dialog>
+<div class="tabs"><button data-tab="students">Students</button><button data-tab="subjects">Subjects</button><button data-tab="faculty">Faculty</button></div>
+<section class="card" id="students" data-panel><div class="heading"><h2>{{branch}} · Sem {{sem}} ({{students|length}})</h2><button data-open="student">+ Add student</button></div>
+{% for u in students %}<div class="row"><div><b>{{u.name}}</b><p>{{u.login}}</p></div><button class="light" data-open="u{{u.id}}">Manage</button></div>
+<dialog id="u{{u.id}}"><button class="close">×</button><h2>{{u.name}}</h2><form method="post" action="/admin/contacts">{{fields()}}<input type="hidden" name="uid" value="{{u.id}}">{{contacts(u)}}<button>Save contacts</button></form>{{reset(u)}}<form action="/admin/delete" method="post" data-confirm="Remove this student from the roster, clear parent contacts and disable login? Attendance history is retained.">{{fields()}}<input type="hidden" name="uid" value="{{u.id}}"><button class="danger">Delete student</button></form></dialog>{% endfor %}</section>
+<section class="card" id="subjects" data-panel hidden><div class="heading"><h2>{{branch}} · Sem {{sem}}</h2><button data-open="course">+ Add subject</button></div>
+{% for c in courses %}<form method="post" action="/admin/assign" class="row">{{fields()}}<input type="hidden" name="course" value="{{c.id}}"><b>{{c.title}}</b><a href="/courses/{{c.id}}/report.csv">Report ↓</a>{{teacher(c.teacher)}}<button class="light">Assign</button></form>{% endfor %}</section>
+<section class="card" id="faculty" data-panel hidden><div class="heading"><h2>All faculty</h2><button data-open="teacher">+ Add faculty</button></div>
+{% for t in staff %}<div class="row"><div><b>{{t.name}}</b><p>{{t.login}}</p></div>{{reset(t)}}</div>{% endfor %}</section>
+{% endblock %}

@@ -1,0 +1,21 @@
+<!doctype html>
+<html lang="en"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#123d37"><meta name="csrf" content="{{session.csrf}}">
+<link rel="icon" href="/static/icon192.png"><title>BIT · Attendance</title>
+<link rel="stylesheet" href="/static/style.css"><link rel="manifest" href="/static/app.webmanifest">
+<script defer src="/static/ui.js"></script>
+</head><body>
+{% macro csrf() %}<input type="hidden" name="csrf" value="{{session.csrf}}">{% endmacro %}
+{% macro pct(s) %}{% if s.total %}<span class="badge {{'low' if s.low}}">{{s.pct}}%{% if s.low %} · Low{% endif %}</span>{% else %}No classes{% endif %}{% endmacro %}
+<header><nav><a class="brand" href="/"><i>✓</i> BIT <span>Attendance</span></a>
+{% if g.user %}<button class="account" data-open="account">{{g.user.name}} ▾</button>
+<dialog id="account"><button class="close">×</button><small>{{g.user.role}}</small><h2>{{g.user.name}}</h2><p>{{g.user.login}}</p>
+<form method="post" action="/password">{{csrf()}}<label>Current password<input type="password" name="current" required autocomplete="current-password"></label><label>New password<input type="password" name="new" required minlength="12" autocomplete="new-password"></label><button>Change password</button></form><hr>
+<form method="post" action="/logout">{{csrf()}}<button class="light">Sign out</button></form></dialog>
+{% endif %}<button id="install" hidden>Install app</button></nav></header>
+<main>
+{% for msg in get_flashed_messages() %}<p class="flash" role="status">{{msg}}</p>{% endfor %}
+{% block body %}{% endblock %}
+</main>
+<footer>BIT &nbsp; / &nbsp; Campus attendance</footer></body></html>

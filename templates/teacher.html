@@ -1,0 +1,46 @@
+{% extends 'base.html' %}
+{% block body %}
+<small>Faculty &nbsp; / &nbsp; {{'Odd' if g.term.parity else 'Even'}} semesters</small><h1>Class register</h1>
+<section class="card">
+{% if courses %}
+<form class="line" id="choose">
+<label>Branch<select id="branch">{% for b in courses|map(attribute='branch')|unique %}<option {{'selected' if c and b==c.branch}}>{{b}}</option>{% endfor %}</select></label>
+<label>Semester<select id="sem"></select></label>
+<label>Subject<select id="course" name="course" required></select></label>
+<label>Class date<input type="date" name="day" value="{{day}}" max="{{g.today}}" required></label><button>Load roster</button>
+</form>
+<template id="list">{% for t in courses %}<option data-branch="{{t.branch}}" data-sem="{{t.sem}}" value="{{t.id}}" {{'selected' if c and c.id==t.id}}>{{t.title}}</option>{% endfor %}</template>
+{% else %}No subjects assigned for this semester group. Ask the administrator to assign one.{% endif %}
+</section>
+{% if not c and courses %}<section class="card"><h2>My subjects</h2>{% for t in courses %}<a class="row" href="/?course={{t.id}}"><b>{{t.title}}</b><span>{{t.branch}} · Sem {{t.sem}} &nbsp; →</span></a>{% endfor %}</section>{% endif %}
+{% if c %}
+<div class="heading"><div><small>{{c.branch}} · Semester {{c.sem}} · {{day.strftime('%d %b %Y')}}</small><h2>{{c.title}}</h2></div><a href="/">All subjects</a></div>
+{% if rows %}
+<div class="tabs"><button data-tab="register">Attendance</button><button data-tab="reports">Monitor & notify</button></div>
+<section id="register" data-panel class="card">
+<div class="heading"><b id="count" aria-live="polite"></b><div class="line"><button class="light" id="all">All present</button>
+{% if day==g.today %}<button id="qr" data-id="{{c.id}}" class="light">Show QR</button><button id="face" class="light">Face match</button>{% endif %}</div></div>
+<p>Review each mark before saving. Saving again updates this date.</p>
+<form method="post" id="marks" action="/api/courses/{{c.id}}/attendance">{{csrf()}}<input type="hidden" name="day" value="{{day}}">
+{% for r in rows %}<div class="row mark" data-id="{{r.id}}" data-name="{{r.name}}"><div><b>{{r.name}}</b><p>{{r.login}}</p> <span class="scan"></span></div><div class="line">
+{% for val,label in [('yes','Present'),('no','Absent')] %}<label><input required name="m_{{r.id}}" value="{{val}}" type="radio" {{'checked' if r.status is not none and r.status==(val=='yes')}}><span>{{label}}</span></label>{% endfor %}</div></div>{% endfor %}
+<div class="save"><button>Save attendance</button></div></form></section>
+<section id="reports" data-panel class="card" hidden>
+<div class="heading"><h2>Subject attendance</h2><a href="/courses/{{c.id}}/report.csv">Download CSV ↓</a></div><p>All saved dates · Low attendance is below 75%. Parent contacts are managed by the administrator.</p>
+{% for r in rows %}<div class="row"><div><b>{{r.name}}</b><p>{{r.present}} of {{r.total}} attended</p></div>{{pct(r)}}<button class="light" data-open="n{{r.id}}" {{'disabled' if not r.total}}>Notify</button></div>
+<dialog id="n{{r.id}}"><button class="close">×</button><h2>Parent update</h2><p>{{r.message}}</p>
+<form action="/notify/{{c.id}}/{{r.id}}" method="post" data-confirm="Send this attendance summary to the saved parent contact if configured?">{{csrf()}}<input type="hidden" name="message" value="{{r.message}}"><button name="channel" value="sms" {{'disabled' if not r.sms}}>Send SMS</button> <button name="channel" value="email" {{'disabled' if not r.email}}>Send email</button></form>
+<p>Unavailable channels need a parent contact. Without provider settings, this records a preview only.</p></dialog>{% endfor %}
+{% if notices %}<h2>Recent notifications</h2>{% for n in notices %}<p>{{n.created}} · {{rows|selectattr('id','eq',n.student)|map(attribute='name')|first|default('Former student')}} · {{n.channel}} · {{n.status}}</p>{% endfor %}{% endif %}
+</section>
+<dialog id="show"><button class="close">×</button><h2>Scan to check in</h2><p>Sign in as a student and tap Scan QR. Scans suggest a mark for teacher review.</p><img id="code" alt="Class check-in code"><p id="remaining"></p></dialog>
+<dialog id="match" data-user="{{g.user.id}}"><button class="close">×</button><h2>Face match</h2>
+<p>Use only with consent. Choose a student, verify identity and enroll one face. Match suggests a mark for review. No liveness check. Manual marking is always available.</p>
+<video autoplay muted playsinline></video><p class="feedback"></p>
+<label>Student<select id="who">{% for r in rows %}<option value="{{r.id}}">{{r.name}}</option>{% endfor %}</select></label>
+<label><input type="checkbox" id="consent"> I have consent for enrollment and matching.</label>
+<button id="enroll">Enroll</button> <button id="recognize">Match</button> <button class="light" id="clear">Clear faces</button>
+<p>Descriptors stay in this tab’s memory until you clear them or leave this page. No images are saved.</p></dialog>
+{% else %}<p>No students enrolled in this class.</p>{% endif %}{% endif %}
+<script defer src="/static/camera.js"></script>
+{% endblock %}

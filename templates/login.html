@@ -1,75 +1,12 @@
-<!DOCTYPE html>
-<html lang="en">
-<head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Login | BIT Data Portal</title>
-    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
-</head>
-<body class="login-page">
-    <main class="login-shell">
-        <section class="login-hero" aria-label="Attendance overview">
-            <div class="brand login-brand">
-                <span class="brand-mark">
-                    <img src="{{ url_for('static', filename='bit-crest.png') }}" alt="BIT logo">
-                </span>
-                <span>
-                    <strong>BIT</strong>
-                    <small>Data Portal</small>
-                </span>
-            </div>
-
-            <div class="hero-copy">
-                <p class="eyebrow">Student Attendance Management</p>
-                <h1>Track classes with a cleaner daily workflow.</h1>
-                <p>Manage students, subjects, attendance entries, and reports from one focused dashboard.</p>
-            </div>
-
-            <div class="metric-strip">
-                <div>
-                    <strong>Fast</strong>
-                    <span>Daily marking</span>
-                </div>
-                <div>
-                    <strong>Clear</strong>
-                    <span>Student reports</span>
-                </div>
-                <div>
-                    <strong>Simple</strong>
-                    <span>Admin records</span>
-                </div>
-            </div>
-        </section>
-
-        <section class="login-card">
-            <p class="eyebrow">Welcome back</p>
-            <h2>Sign in</h2>
-
-            <form method="POST" class="form-stack">
-                {% if error %}
-                <p class="alert danger" role="alert">{{ error }}</p>
-                {% endif %}
-                <label>
-                    Login as
-                    {% set selected_role = request.form.get('login_type', '') %}
-                    <select name="login_type" required>
-                        <option value="" disabled {% if not selected_role %}selected{% endif %}>Select your role</option>
-                        <option value="admin" {% if selected_role == 'admin' %}selected{% endif %}>Admin</option>
-                        <option value="faculty" {% if selected_role == 'faculty' %}selected{% endif %}>Faculty</option>
-                        <option value="student" {% if selected_role == 'student' %}selected{% endif %}>Student</option>
-                    </select>
-                </label>
-                <label>
-                    Username or Student ID
-                    <input type="text" name="username" placeholder="Username or student ID" autocomplete="username" required>
-                </label>
-                <label>
-                    Password
-                    <input type="password" name="password" placeholder="Enter your password" autocomplete="current-password" required>
-                </label>
-                <button type="submit">Login</button>
-            </form>
-        </section>
-    </main>
-</body>
-</html>
+{% extends 'base.html' %}
+{% block body %}
+<section class="login">
+<div class="cover"><small>BIT &nbsp; / &nbsp; Campus portal</small><h1>Class attendance</h1><p>Faculty, students and administrators can sign in here.</p>
+<svg viewBox="0 0 520 245" fill="none" stroke="#bbebcb" stroke-width="2" aria-hidden="true">
+<path d="M0 224H520M0 234H520M20 220V95H144M376 95H500V220M13 95V84H143M377 84H507V95M146 213V83H374V213M122 83L260 10L398 83ZM160 70L260 20L360 70Z"/>
+<circle cx="260" cy="49" r="12"/><path d="M260 41V49L266 52M129 222V213H391V222M232 211V160A28 28 0 0 1 288 160V211M260 133V211"/>
+{% for x in [154,196,308,350] %}<path d="M{{x}} 84h16v11h-16z m3 11v108h10V95m-13 108h16v10h-16z"/>{% endfor %}
+{% for x in [32,69,106,391,428,465] %}{% for y in [110,165] %}<path d="M{{x}} {{y}}h22v39h-22z m11 0v39m-11-22h22"/>{% endfor %}{% endfor %}
+</svg></div>
+<form method="post" class="signin">{{csrf()}}<img width="58" src="/static/bit-crest.png" alt="BIT crest"><h2>Welcome back</h2><label>Username<input name="login" required autocapitalize="none" autocomplete="username" placeholder="Your campus username"></label><label>Password<input name="password" type="password" required autocomplete="current-password" placeholder="Enter password"></label><button>Sign in &nbsp; →</button><p>Forgot your password? Ask your administrator for a reset.</p></form></section>
+{% endblock %}

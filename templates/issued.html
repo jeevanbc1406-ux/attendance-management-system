@@ -1,0 +1,4 @@
+{% extends 'base.html' %}{% block body %}
+<section class="card"><small>Private · shown once</small><h1>{{u.name}}</h1><p>Username <strong>{{u.login}}</strong></p><p>New password <strong>{{pw}}</strong></p>
+<p>Save these details privately. The initial CSV is unchanged. The account holder can change this password after signing in.</p><a href="{{target}}">Return to administration</a></section>
+{% endblock %}
